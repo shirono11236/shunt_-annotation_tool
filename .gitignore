@@ -1,0 +1,9 @@
+data/
+output/
+outputs/
+*.wav
+*.npy
+__pycache__/
+.venv/
+other_data/
+other/

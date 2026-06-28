@@ -1,0 +1,21 @@
+{
+  "channel_index": 0,
+  "spectrogram_type": "stft",
+  "sample_rate": 44100,
+  "n_fft": 1024,
+  "hop_length": 256,
+  "window": "hann",
+  "f_min": 0,
+  "f_max": 6000,
+  "vmin": -70,
+  "vmax": 15,
+  "window_sec": 0.8,
+  "image_size": 512,
+  "save_gray_png": true,
+  "save_color_preview": true,
+  "save_npy": false,
+  "padding_mode": "zero",
+  "n_mels": 64,
+  "colormap": "turbo",
+  "flip_frequency_axis": true
+}
