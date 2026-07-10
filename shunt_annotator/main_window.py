@@ -30,7 +30,7 @@ from .audio_loader import AudioData, find_wavs, load_wav
 from .config import GenerationConfig, load_config, save_config
 from .exporter import export_all_annotations, export_file_annotations, write_annotations
 from .peak_detector import detect_peaks
-from .spectrogram import display_spectrogram_uint8, peak_spectrogram_uint8
+from .spectrogram import colorize_uint8, display_spectrogram_uint8, peak_spectrogram_uint8
 from .utils import ensure_output_dirs
 
 
@@ -140,8 +140,7 @@ class MainWindow(QMainWindow):
 
         buttons = [
             ("Apply settings", self.apply_settings),
-            ("Save current annotations", self.save_annotations),
-            ("Save all annotations", self.save_annotations),
+            ("Save annotations", self.save_annotations),
             ("Export current file", self.export_current_file),
             ("Export all files", self.export_all_files),
             ("Load annotations", self.load_annotations),
@@ -175,6 +174,10 @@ class MainWindow(QMainWindow):
             "Ctrl+Z": self.undo_last_peak,
             "A": self.auto_detect_peaks,
             "E": self.export_current_file,
+            "Left": lambda: self.adjust_selected_peak(-0.01),
+            "Right": lambda: self.adjust_selected_peak(0.01),
+            "Shift+Left": lambda: self.adjust_selected_peak(-0.10),
+            "Shift+Right": lambda: self.adjust_selected_peak(0.10),
         }
         for key, callback in shortcuts.items():
             action = QAction(self)
@@ -288,18 +291,7 @@ class MainWindow(QMainWindow):
             return pg.colormap.get("turbo", source="matplotlib").getLookupTable(0.0, 1.0, 256)
 
     def _apply_lookup_table(self, image_array: np.ndarray) -> np.ndarray:
-        lut = self._color_lookup_table()
-        values = np.asarray(image_array, dtype=np.float32)
-        low = float(np.min(values))
-        high = float(np.max(values))
-        if high > low:
-            values = (values - low) / (high - low) * 255.0
-        else:
-            values = np.zeros_like(values)
-        rgb = lut[np.asarray(np.round(values), dtype=np.uint8)]
-        if rgb.shape[-1] == 4:
-            rgb = rgb[..., :3]
-        return np.asarray(rgb, dtype=np.uint8)
+        return colorize_uint8(image_array, self.config, auto_level=True)
 
     def _on_plot_clicked(self, event) -> None:  # noqa: ANN001 - pyqtgraph event type
         if self.audio is None or self.current_wav_path() is None:
@@ -346,6 +338,22 @@ class MainWindow(QMainWindow):
             self.selected_peak_index = self._nearest_peak_index(time_sec)
             self._plot_main_view()
             self._update_preview()
+
+    def adjust_selected_peak(self, delta_sec: float) -> None:
+        path = self.current_wav_path()
+        if path is None or self.audio is None or self.selected_peak_index < 0:
+            return
+        beats = self.store.get(path).beats
+        if self.selected_peak_index >= len(beats):
+            return
+        current = beats[self.selected_peak_index].peak_time_sec
+        new_time = min(max(current + delta_sec, 0.0), self.audio.duration_sec)
+        beats[self.selected_peak_index].peak_time_sec = round(new_time, 6)
+        beats.sort(key=lambda beat: beat.peak_time_sec)
+        self.selected_peak_index = self._nearest_peak_index(new_time)
+        self._plot_main_view()
+        self._update_preview()
+        self.status_label.setText(f"Peak adjusted to {new_time:.3f} sec")
 
     def _select_first_peak(self) -> None:
         path = self.current_wav_path()

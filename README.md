@@ -44,10 +44,11 @@ python -m shunt_annotator
 3. 下段のメイン表示を左クリックして拍動ピークを追加します。初期表示はスペクトログラムで、波形表示にも切り替えられます。
 4. ピーク位置から `window_sec` 秒ぶんの512x512プレビューが上段に表示されます。
 5. 右パネルで `channel_index`, `f_max`, `n_fft`, `vmin/vmax`, `window_sec` などを調整します。
-6. `Save current annotations` でアノテーションと生成設定を保存します。
+6. `Save annotations` でアノテーションと生成設定を保存します。
 7. `Export current file` または `Export all files` で画像を書き出します。
 
 右クリックで近いピークを削除できます。ピークの縦線はドラッグして微調整できます。
+選択中のピークは `←` / `→` キーでも微調整できます。
 
 ## Initial Settings
 
@@ -73,6 +74,7 @@ python -m shunt_annotator
 `channel_index=0` は1ch目のBCSセンサを使う想定です。
 プレビューとカラー確認画像には既存カラーマップの `turbo` を使い、画像では低周波が下、高周波が上になる向きで表示します。
 GUIでは `f_max` を2000Hzから8000Hzまで1000Hz刻みで選択できます。
+ピーク画像は、wav全体をスペクトログラム化してから `peak_time_sec` を左端とする `window_sec` 分を切り抜いて生成します。
 
 ## Output
 
@@ -125,6 +127,8 @@ python -m shunt_annotator.export_cli \
 - `N`: 次のwav
 - `P`: 前のwav
 - `Delete`: 選択ピーク削除
+- `←` / `→`: 選択ピークを0.01秒ずつ移動
+- `Shift+←` / `Shift+→`: 選択ピークを0.10秒ずつ移動
 - `Ctrl+Z`: 直前に追加したピークを削除
 - `A`: 自動ピーク検出
 - `E`: 現在ファイルの画像を書き出し

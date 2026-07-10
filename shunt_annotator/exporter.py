@@ -8,7 +8,7 @@ from tqdm import tqdm
 from .annotation_model import AnnotationStore
 from .audio_loader import load_wav
 from .config import GenerationConfig, save_config
-from .spectrogram import save_image_outputs
+from .spectrogram import compute_db_spectrogram, save_spectrogram_crop_outputs
 from .utils import ensure_output_dirs, sanitize_stem
 
 
@@ -20,6 +20,7 @@ def export_file_annotations(store: AnnotationStore, wav_path: Path | str, config
         return []
     audio = load_wav(wav_path)
     signal = audio.channel(config.channel_index)
+    full_db = compute_db_spectrogram(signal, audio.sample_rate, config)
     log_rows: list[dict[str, str]] = []
     safe = sanitize_stem(wav_path.name)
     for beat_index, beat in enumerate(sorted(item.beats, key=lambda beat: beat.peak_time_sec), start=1):
@@ -30,7 +31,7 @@ def export_file_annotations(store: AnnotationStore, wav_path: Path | str, config
         color_path = dirs["images_color_preview"] / f"{name}.png" if config.save_color_preview else None
         npy_path = dirs["arrays_npy"] / f"{name}.npy" if config.save_npy else None
         try:
-            save_image_outputs(signal, audio.sample_rate, beat.peak_time_sec, config, gray_path, color_path, npy_path)
+            save_spectrogram_crop_outputs(full_db, audio.sample_rate, beat.peak_time_sec, config, gray_path, color_path, npy_path)
             status = "ok"
             message = ""
         except Exception as exc:
