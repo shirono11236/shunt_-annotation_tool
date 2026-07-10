@@ -1,4 +1,4 @@
-# shunt_-annotation_tool
+# shunt_annotation_tool
 
 シャント音wavからRI/FV回帰用のスペクトログラム画像データセットを作成するためのアノテーションGUIです。
 
